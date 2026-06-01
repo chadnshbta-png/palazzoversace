@@ -212,9 +212,11 @@ export default function SpaWellness() {
     }));
 
     let raf: number;
+    let active = false;
     let t = 0;
 
     const draw = () => {
+      if (!active) return;
       ctx.clearRect(0, 0, W, H);
       t += 0.003;
       for (const p of particles) {
@@ -231,7 +233,13 @@ export default function SpaWellness() {
       }
       raf = requestAnimationFrame(draw);
     };
-    draw();
+
+    // Only run the RAF loop while the section is in the viewport
+    const observer = new IntersectionObserver((entries) => {
+      active = entries[0].isIntersecting;
+      if (active) raf = requestAnimationFrame(draw);
+    }, { threshold: 0 });
+    observer.observe(sticky);
 
     const onResize = () => {
       W = sticky.offsetWidth;
@@ -240,7 +248,12 @@ export default function SpaWellness() {
       canvas.height = H;
     };
     window.addEventListener("resize", onResize, { passive: true });
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); };
+    return () => {
+      active = false;
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
   }, []);
 
   /* ── GSAP scroll-driven timeline ────────────────────────────────────────── */

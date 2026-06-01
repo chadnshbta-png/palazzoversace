@@ -155,6 +155,9 @@ export default function HeroCanvas() {
     }
 
     setIsLoaded(true);
+    // All frames loaded — hero section height is now final.
+    // Refresh so downstream ScrollTriggers (Rooms, Dining, etc.) recalculate.
+    requestAnimationFrame(() => ScrollTrigger.refresh());
   }, [renderFrame, useImageBitmap]);
 
   // Setup canvas size
@@ -194,8 +197,6 @@ export default function HeroCanvas() {
 
     const ctx = gsap.context(() => {
       // Frame scrubbing
-      const obj = { frame: 0 };
-
       ScrollTrigger.create({
         trigger: section,
         start: "top top",

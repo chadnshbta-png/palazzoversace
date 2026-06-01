@@ -63,9 +63,11 @@ export default function LuxuryIntro() {
     }));
 
     let raf: number;
+    let active = false;
     let t = 0;
 
     const draw = () => {
+      if (!active) return;
       ctx.clearRect(0, 0, W, H);
       t += 0.004;
 
@@ -73,7 +75,6 @@ export default function LuxuryIntro() {
         p.y -= p.speed;
         p.x += p.drift;
 
-        // wrap
         if (p.y < -4)     { p.y = H + 4; p.x = Math.random() * W; }
         if (p.x < -4)       p.x = W + 4;
         if (p.x > W + 4)    p.x = -4;
@@ -87,7 +88,13 @@ export default function LuxuryIntro() {
 
       raf = requestAnimationFrame(draw);
     };
-    draw();
+
+    // Only run the RAF loop while the section is in the viewport
+    const observer = new IntersectionObserver((entries) => {
+      active = entries[0].isIntersecting;
+      if (active) raf = requestAnimationFrame(draw);
+    }, { threshold: 0 });
+    observer.observe(sticky);
 
     const onResize = () => {
       W = sticky.offsetWidth;
@@ -98,7 +105,9 @@ export default function LuxuryIntro() {
     window.addEventListener("resize", onResize, { passive: true });
 
     return () => {
+      active = false;
       cancelAnimationFrame(raf);
+      observer.disconnect();
       window.removeEventListener("resize", onResize);
     };
   }, []);

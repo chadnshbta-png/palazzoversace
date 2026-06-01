@@ -58,14 +58,7 @@ export default function RootLayout({
           as="image"
         />
       </head>
-      <body
-        className="film-grain"
-        style={{
-          background: "var(--color-bg)",
-          color: "var(--color-text)",
-          overflowX: "hidden",
-        }}
-      >
+      <body className="film-grain">
         {children}
       </body>
     </html>

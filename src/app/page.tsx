@@ -198,16 +198,32 @@ export default function Home() {
 
   /* ── Lenis smooth scroll + GSAP ticker sync ──────────────────────────────── */
   useEffect(() => {
-    const lenis = new Lenis({ lerp: 0.08, smoothWheel: true, syncTouch: false });
+    // autoRaf: false — GSAP ticker drives Lenis; without this, Lenis runs its
+    // own RAF loop AND the ticker loop, double-advancing scroll each frame and
+    // corrupting scrubbed ScrollTrigger timelines (like Rooms & Suites).
+    const lenis = new Lenis({ lerp: 0.08, smoothWheel: true, syncTouch: false, autoRaf: false });
     lenisRef.current = lenis;
 
-    lenis.on("scroll", () => ScrollTrigger.update());
-
-    const tick = (time: number) => lenis.raf(time * 1000);
+    // Drive ScrollTrigger from Lenis scroll position on every tick
+    const tick = (time: number) => {
+      lenis.raf(time * 1000);
+      ScrollTrigger.update();
+    };
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
+    // Refresh all ScrollTrigger positions once dynamic components have mounted
+    // Double-RAF ensures React has committed and painted all async components
+    let r1: number, r2: number;
+    r1 = requestAnimationFrame(() => {
+      r2 = requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+      });
+    });
+
     return () => {
+      cancelAnimationFrame(r1);
+      cancelAnimationFrame(r2);
       gsap.ticker.remove(tick);
       lenis.destroy();
     };
@@ -250,16 +266,17 @@ export default function Home() {
       gsap.utils.toArray<HTMLElement>(".section-lift").forEach((el) => {
         gsap.fromTo(
           el,
-          { y: 48, opacity: 0.4 },
+          { y: 40, opacity: 0 },
           {
             y: 0,
             opacity: 1,
             ease: "power2.out",
             scrollTrigger: {
               trigger: el,
-              start: "top 88%",
-              end: "top 50%",
+              start: "top 92%",
+              end: "top 58%",
               scrub: 1.2,
+              invalidateOnRefresh: true,
             },
           }
         );
